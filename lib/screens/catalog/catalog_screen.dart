@@ -4,12 +4,15 @@ import 'package:provider/provider.dart';
 import '../../config/app_theme.dart';
 import '../../models/vehicle.dart';
 import '../../providers/catalog_provider.dart';
+import '../../providers/favorites_provider.dart';
 import '../../widgets/catalog_filter_sheet.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/vehicle_card.dart';
+import '../favorites/favorite_flow.dart';
+import '../listing/listing_flow.dart';
 import '../vehicle/vehicle_detail_screen.dart';
 
-/// Katalog publik: pencarian, filter, urutan, dan pull-to-refresh.
+/// Katalog publik: pencarian, filter, urutan, favorit, dan pull-to-refresh.
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
 
@@ -83,6 +86,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final catalog = context.watch<CatalogProvider>();
+    final favorites = context.watch<FavoritesProvider>();
 
     return Scaffold(
       appBar: AppBar(
@@ -137,7 +141,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             child: RefreshIndicator(
               onRefresh: _onRefresh,
               color: AppColors.heritageGreen,
-              child: _buildBody(catalog),
+              child: _buildBody(catalog, favorites),
             ),
           ),
         ],
@@ -259,9 +263,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _buildBody(CatalogProvider catalog) {
+  Widget _buildBody(CatalogProvider catalog, FavoritesProvider favorites) {
     if (catalog.vehicles.isNotEmpty) {
-      return _buildList(catalog);
+      return _buildList(catalog, favorites);
     }
     if (catalog.errorMessage != null && !catalog.isLoading) {
       return ErrorView(
@@ -285,12 +289,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
         onAction: _resetAll,
       );
     }
-    return const EmptyView(
+    return EmptyView(
       icon: Icons.directions_car_outlined,
       title: 'Belum ada kendaraan klasik',
       message:
           'Jadilah yang pertama memasang iklan mobil atau motor klasikmu '
           'di Klasik.',
+      actionLabel: 'Pasang Iklan',
+      onAction: () => startCreateListingFlow(context),
     );
   }
 
@@ -304,7 +310,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _buildList(CatalogProvider catalog) {
+  Widget _buildList(CatalogProvider catalog, FavoritesProvider favorites) {
     final vehicles = catalog.vehicles;
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
@@ -331,7 +337,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
         final vehicle = vehicles[index - 1];
         return VehicleCard(
           vehicle: vehicle,
+          isFavorite: favorites.isFavorite(vehicle.id),
           onTap: () => _openDetail(vehicle),
+          onFavoriteTap: () => toggleFavoriteFlow(context, vehicle),
         );
       },
     );

@@ -6,14 +6,18 @@ import '../../models/profile.dart';
 import '../../models/vehicle.dart';
 import '../../models/vehicle_enums.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/favorites_provider.dart';
 import '../../providers/vehicle_detail_provider.dart';
+import '../../services/external_link_service.dart';
 import '../../services/vehicle_service.dart';
 import '../../utils/formatters.dart';
 import '../../utils/phone_utils.dart';
+import '../../widgets/contact_seller_bar.dart';
 import '../../widgets/spec_tile.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
 import '../../widgets/vehicle_gallery.dart';
+import '../favorites/favorite_flow.dart';
 
 /// Layar detail kendaraan. Provider dibuat per layar dan langsung memuat data.
 class VehicleDetailScreen extends StatelessWidget {
@@ -39,6 +43,9 @@ class _VehicleDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<VehicleDetailProvider>();
     final vehicle = provider.vehicle;
+    final userId = context.watch<AuthProvider>().user?.id;
+    final favorites = context.watch<FavoritesProvider>();
+    final isFavorite = vehicle != null && favorites.isFavorite(vehicle.id);
 
     Widget body;
     if (vehicle != null) {
@@ -63,8 +70,30 @@ class _VehicleDetailView extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail Kendaraan')),
+      appBar: AppBar(
+        title: const Text('Detail Kendaraan'),
+        actions: <Widget>[
+          if (vehicle != null)
+            IconButton(
+              onPressed: () => toggleFavoriteFlow(context, vehicle),
+              tooltip: isFavorite ? 'Hapus dari favorit' : 'Simpan ke favorit',
+              icon: Icon(
+                isFavorite
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                color: isFavorite ? AppColors.brick : AppColors.ink,
+              ),
+            ),
+        ],
+      ),
       body: body,
+      bottomNavigationBar: vehicle == null
+          ? null
+          : ContactSellerBar(
+              vehicle: vehicle,
+              isOwner: vehicle.isOwnedBy(userId),
+              launcher: context.read<ExternalLinkService>().openExternal,
+            ),
     );
   }
 }
